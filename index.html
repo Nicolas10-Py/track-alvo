@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verificação de Localização</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 50px; background-color: #f0f0f0; }
+        h2 { color: #333; }
+        #status { color: #666; margin-top: 20px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <h2>Localizando...</h2>
+        <p>Por favor, aguarde enquanto conectamos.</p>
+    </div>
+    
+    <div id="result" class="hidden">
+        <h2>Localização Confirmada ✅</h2>
+        <p>Você foi verificado com sucesso.</p>
+        <a href="https://www.google.com/maps" target="_blank" style="color: blue; text-decoration: underline;">Abrir Mapa</a>
+    </div>
+
+    <script>
+        // Função para pegar a localização
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                // Se conseguir pegar, esconde o loading e mostra o resultado
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('result').classList.remove('hidden');
+                
+                // Opcional: Você pode guardar as coordenadas aqui se quiser enviar para um banco de dados
+                console.log("Lat: " + position.coords.latitude + " Lon: " + position.coords.longitude);
+                
+            }, function(error) {
+                // Se der erro, mostra erro
+                document.getElementById('loading').innerHTML = "<h2>Erro na localização.</h2><p>Tente novamente.</p>";
+            }, {
+                timeout: 10000, // 10 segundos de espera
+                enableHighAccuracy: true // Usa GPS real, não apenas IP
+            });
+        } else {
+            document.getElementById('loading').innerHTML = "<h2>Geolocalização não suportada.</h2>";
+        }
+    </script>
+</body>
+</html>
